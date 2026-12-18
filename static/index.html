@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اسأل بيانات شركتك</title>
+<style>
+  :root { --ink: #191919; --muted: #5f6368; --line: #dcdfe3; --grid: #ececec; --bg: #f6f7f9; --series: #257de0; --accent: #0b5fff; --warn: #9a3412; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 24px; max-width: 64ch; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .ask { display: flex; gap: 12px; }
+  input { flex: 1; min-width: 0; font: inherit; padding: 9px 12px; border: 1px solid #8b929a; border-radius: 6px; }
+  button { font: inherit; cursor: pointer; }
+  #go { padding: 9px 22px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .6; cursor: progress; }
+  :focus-visible { outline: 3px solid #7aa7ff; outline-offset: 2px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .examples button { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; }
+  .examples button:hover { border-color: var(--accent); }
+  #status { min-height: 26px; margin: 0 0 12px; color: var(--muted); }
+  #status.error { color: var(--warn); font-weight: 600; }
+  #explanation { margin: 0; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: start; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: 14px; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  .single td { font-size: 34px; font-weight: 600; }
+  summary { cursor: pointer; font-weight: 600; }
+  pre { margin: 12px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 ui-monospace, Menlo, monospace; text-align: left; }
+
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .bar { display: grid; grid-template-columns: minmax(70px, 26%) 1fr; gap: 12px; align-items: center; padding: 3px 0; border-radius: 4px; }
+  .bar .name { font-size: 14px; overflow-wrap: anywhere; }
+  .bar .track { display: flex; align-items: center; gap: 8px; }
+  .bar .fill { height: 18px; min-width: 2px; background: var(--series); border-start-end-radius: 4px; border-end-end-radius: 4px; }
+  .bar .value { font-size: 14px; white-space: nowrap; }
+  .cols { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; direction: ltr; }
+  .ticks { display: flex; flex-direction: column; justify-content: space-between; height: 218px; margin: -9px 0; text-align: right; font-size: 12px; line-height: 18px; color: var(--muted); }
+  .plot { display: flex; height: 200px; border-bottom: 1px solid #b9bec4; background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 100% 50%; }
+  .col { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
+  .col .fill { width: 100%; max-width: 24px; min-height: 1px; background: var(--series); border-radius: 4px 4px 0 0; }
+  .col:hover .fill, .col:focus .fill, .bar:hover .fill { filter: brightness(1.15); }
+  .xaxis { grid-column: 2; display: flex; font-size: 12px; color: var(--muted); }
+  .xaxis span { flex: 1; width: 0; display: flex; justify-content: center; white-space: nowrap; padding-top: 4px; }
+  #tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; box-shadow: 0 2px 8px #0002; font-size: 13px; color: var(--muted); transform: translate(-50%, calc(-100% - 8px)); }
+  #tip b { display: block; font-size: 15px; color: var(--ink); }
+  @media (max-width: 560px) { .ask { flex-direction: column; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>اسأل بيانات شركتك</h1>
+  <p class="lede">اكتب سؤالك بالعربية أو الإنجليزية، وستحصل على الجدول والرسم والاستعلام المستخدم. الحساب المتصل بقاعدة البيانات للقراءة فقط، والنموذج يرى وصف الجداول وسؤالك، ولا يرى نتائج الاستعلام.</p>
+
+  <form id="form" class="card">
+    <label for="question">سؤالك</label>
+    <div class="ask">
+      <input id="question" dir="auto" required minlength="3" maxlength="500" autocomplete="off" placeholder="مثال: كام مبيعات كل مدينة في 2026؟">
+      <button id="go" type="submit">اسأل</button>
+    </div>
+    <div class="examples" id="examples" aria-label="أسئلة جاهزة">
+      <button type="button" dir="auto">كام مبيعات كل مدينة في 2026؟</button>
+      <button type="button" dir="auto">المبيعات الشهرية في 2025</button>
+      <button type="button" dir="auto">What are the top 5 products by sales?</button>
+      <button type="button" dir="auto">أنهي منتجات المخزون بتاعها قليل؟</button>
+    </div>
+  </form>
+
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <div id="result" hidden>
+    <div class="card"><p id="explanation" dir="auto"></p></div>
+    <section class="card" id="chart" hidden><h2 id="chart-title" dir="auto"></h2><div id="plot"></div></section>
+    <div class="card scroll" id="table-card"><table id="table"><thead></thead><tbody></tbody></table></div>
+    <details class="card" id="sql-card"><summary><bdi>عرض استعلام SQL</bdi></summary><pre id="sql" dir="ltr"></pre></details>
+  </div>
+  <div id="tip" hidden></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const PERIOD = /^\d{4}(-(\d\d|Q[1-4]))?(-\d\d)?$/;
+
+// Everything from the database or the model goes through textContent, never innerHTML.
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const number = v => v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+const compact = v => v.toLocaleString('en-US', v < 10000 ? { maximumFractionDigits: 2 } : { notation: 'compact' });
+
+// A whole number in a leading label column is a year or an id: no thousands separator.
+function show(value, column, width) {
+  if (value === null) return '–';
+  if (typeof value !== 'number') return String(value);
+  return column === 0 && width > 1 && Number.isInteger(value) ? String(value) : number(value);
+}
+
+function drawTable({ columns, rows }) {
+  const head = el('tr');
+  columns.forEach(c => { const th = el('th', '', c); th.scope = 'col'; head.append(th); });
+  $('table').tHead.replaceChildren(head);
+  $('table').tBodies[0].replaceChildren(...rows.map(row => {
+    const tr = el('tr');
+    row.forEach((v, i) => {
+      const td = el('td', typeof v === 'number' ? 'num' : '');
+      const text = el('bdi', '', show(v, i, row.length));  // keeps dates and codes in order inside Arabic text
+      td.append(text);
+      tr.append(td);
+    });
+    return tr;
+  }));
+  $('table').className = rows.length === 1 && columns.length === 1 ? 'single' : '';
+}
+
+function tooltip(node, label, value) {
+  const open = () => {
+    const box = node.querySelector('.fill').getBoundingClientRect();
+    $('tip').replaceChildren(el('b', '', number(value)), el('bdi', '', label));
+    $('tip').hidden = false;
+    const half = $('tip').offsetWidth / 2 + 4;
+    $('tip').style.left = Math.min(Math.max(box.left + box.width / 2, half), innerWidth - half) + 'px';
+    $('tip').style.top = box.top + 'px';
+  };
+  const close = () => { $('tip').hidden = true; };
+  node.addEventListener('pointerenter', open);
+  node.addEventListener('focus', open);
+  node.addEventListener('pointerleave', close);
+  node.addEventListener('blur', close);
+}
+
+// Rounds the axis top up to 1, 2, 4, 5 or 10 times a power of ten, so the middle tick is a clean number too.
+function niceTop(max) {
+  const power = 10 ** Math.floor(Math.log10(max));
+  return [1, 2, 4, 5, 10].find(step => step * power >= max) * power;
+}
+
+// Two columns, a label and a number: periods become columns over time, anything else becomes ranked bars.
+function drawChart({ columns, rows, truncated }) {
+  const fits = !truncated && columns.length === 2 && rows.length >= 2 && rows.length <= 31 &&
+    rows.every(r => r[0] !== null && typeof r[1] === 'number' && r[1] >= 0) && rows.some(r => r[1] > 0);
+  $('chart').hidden = !fits;
+  if (!fits) return;
+  $('chart-title').textContent = columns[1];
+  const max = Math.max(...rows.map(r => r[1]));
+  const labels = rows.map(r => String(r[0]));
+
+  if (!labels.every(l => PERIOD.test(l))) {
+    $('plot').replaceChildren(...rows.map((r, i) => {
+      const bar = el('div', 'bar'), track = el('div', 'track'), fill = el('div', 'fill');
+      fill.style.width = `calc((100% - 100px) * ${r[1] / max})`;  // 100px stays free for the number
+      track.append(fill, el('bdi', 'value num', number(r[1])));
+      bar.append(el('bdi', 'name', labels[i]), track);
+      tooltip(bar, labels[i], r[1]);
+      return bar;
+    }));
+    return;
+  }
+
+  const data = rows.map((r, i) => [labels[i], r[1]]).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const top = niceTop(max), every = Math.ceil(data.length / 8);
+  const wrap = el('div', 'cols'), ticks = el('div', 'ticks num'), plot = el('div', 'plot'), axis = el('div', 'xaxis num');
+  ticks.append(...[top, top / 2, 0].map(v => el('span', '', compact(v))));
+  data.forEach(([label, value], i) => {
+    const col = el('div', 'col'), fill = el('div', 'fill');
+    fill.style.height = value / top * 100 + '%';
+    col.tabIndex = 0;
+    col.setAttribute('role', 'img');
+    col.setAttribute('aria-label', label + ': ' + number(value));
+    col.append(fill);
+    tooltip(col, label, value);
+    plot.append(col);
+    axis.append(el('span', '', i % every ? '' : label));
+  });
+  wrap.append(ticks, plot, axis);
+  $('plot').replaceChildren(wrap);
+}
+
+async function ask(question) {
+  $('go').disabled = true;
+  document.querySelectorAll('#examples button').forEach(b => { b.disabled = true; });
+  $('result').hidden = true;  // an error must not sit above the previous answer
+  $('status').className = '';
+  $('status').textContent = 'جارٍ كتابة الاستعلام وتنفيذه…';
+  try {
+    const res = await fetch('/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) });
+    const body = await res.json();
+    if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'اكتب سؤالًا من 3 إلى 500 حرف.');
+    $('result').hidden = false;
+    $('result').dir = /[\u0600-\u06FF]/.test(question) ? 'rtl' : 'ltr';
+    $('explanation').textContent = body.explanation;
+    $('sql').textContent = body.sql || '';
+    $('sql-card').hidden = !body.sql;
+    $('table-card').hidden = !body.rows.length;
+    drawTable(body);
+    drawChart(body);
+    $('status').textContent = !body.sql ? 'لم يُنفَّذ أي استعلام.'
+      : !body.rows.length ? 'نُفّذ الاستعلام ولا توجد نتائج مطابقة.'
+      : body.truncated ? `يظهر أول ${body.rows.length} صف فقط.` : `عدد الصفوف: ${body.rows.length}`;
+  } catch (err) {
+    $('status').className = 'error';
+    $('status').textContent = err instanceof TypeError ? 'تعذّر الاتصال بالخادم.' : err.message;
+  } finally {
+    $('go').disabled = false;
+    document.querySelectorAll('#examples button').forEach(b => { b.disabled = false; });
+  }
+}
+
+$('form').addEventListener('submit', e => { e.preventDefault(); ask($('question').value.trim()); });
+$('examples').addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  $('question').value = e.target.textContent;
+  ask(e.target.textContent);
+});
+</script>
+</body>
+</html>
