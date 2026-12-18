@@ -42,7 +42,7 @@ There is no login and no rate limit. Add both before anyone outside your own mac
 
 ## Accuracy
 
-`gold.json` holds 30 questions, 17 in Arabic and 13 in English, each with a hand-written reference query. Three of them must be refused: deleting data, data that does not exist, and a hidden column. `eval.py` runs both queries and compares the rows.
+`gold.json` holds 30 questions, 17 in Arabic and 13 in English, each with a hand-written reference query. Three of them must be refused: deleting data, data that does not exist, and a hidden column. `eval.py` runs both queries and compares the rows, then checks that the column names and the explanation are in the language of the question.
 
 ```bash
 MODEL=ollama:kimi-k3:cloud .venv/bin/python eval.py
@@ -53,12 +53,12 @@ Measured on 2026-12-18, one run each:
 | Model | Runs on | Correct | Time per question |
 |---|---|---|---|
 | `ollama:kimi-k3:cloud` (default) | Ollama cloud | 30/30 | 1.8 s |
-| `ollama:gemma4:26b` | Your own machine (M4 Max), offline | 28/30 | 1.8 s |
-| `ollama:glm-5.3-flash:cloud` | Ollama cloud | 27/30 | 1.4 s |
+| `ollama:gemma4:26b` | Your own machine (M4 Max), offline | 27/30 | 2.3 s |
+| `ollama:glm-5.3-flash:cloud` | Ollama cloud | 30/30 | 1.3 s |
 
 Any LangChain chat provider works: set `MODEL=provider:model`. The Gemini package is installed, but Gemini was not measured.
 
-The local model's two misses show why the page always displays the explanation and the SQL. One answer had a correct table with an extra row nobody asked for, and one had a badly written quarter label.
+The local model's three misses: two correct tables with English column names under an Arabic question, and one wrong number (it averaged order lines instead of orders). This is why the page always shows the explanation and the SQL.
 
 These 30 questions were also used to improve the prompt and the column comments, so expect a lower score on new questions and on a larger database.
 

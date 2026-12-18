@@ -29,15 +29,21 @@ Return a JSON object with two keys, "sql" and "explanation".
 Rules for "sql":
 - Use only the tables and columns above, and follow the definitions in their comments.
 - Return only the columns the question needs: the label first, then the numbers.
-- Name each result column in the language of the question, in double quotes.
-- Filter with a stored value exactly as it is quoted in the comments. In the result, show the comment's translation when it is in the language of the question.
+- Name each result column in {language}, in double quotes.
+- Filter with a stored value exactly as it is quoted in the comments. In the result, show the comment's translation when it is in {language}.
 - Write a month as text 'YYYY-MM' and a quarter as text 'YYYY-Q1'. Round money, averages and percentages to 2 decimals.
 - If the database cannot answer the question, or the user asks to change data, set "sql" to null. Do not guess.
 
 Rules for "explanation":
-- One or two short sentences in the language of the question, for a reader who does not know SQL.
+- One or two short sentences in {language}, for a reader who does not know SQL.
 - Say what was counted and which filters apply. If "sql" is null, say why.
 - You do not see the result, so never state a number from it."""
+
+
+def language(text: str) -> str:
+    """Named in the prompt, because a model told only "the language of the question" drifts to the Arabic in the schema."""
+    return "Arabic" if re.search("[\u0600-\u06FF]", text) else "English"
+
 
 SCHEMA_SQL = """
 SELECT c.relname, obj_description(c.oid, 'pg_class'), a.attname, format_type(a.atttypid, a.atttypmod),
@@ -137,7 +143,7 @@ def answer(question: str) -> Answer:
     with connect() as conn:
         schema, tables = load_schema(conn)
         messages = [
-            {"role": "system", "content": PROMPT.format(today=date.today(), schema=schema)},
+            {"role": "system", "content": PROMPT.format(today=date.today(), schema=schema, language=language(question))},
             {"role": "user", "content": question},
         ]
         for last_try in (False, True):

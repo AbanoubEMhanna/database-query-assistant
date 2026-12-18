@@ -47,7 +47,12 @@ if __name__ == "__main__":
                 with ask.connect() as conn:
                     _, expected, _ = ask.run_sql(conn, item["sql"])
                 ok = result.sql is not None and same(expected, result.rows, words)
-            detail = f"\n     sql: {result.sql}\n     got: {result.rows[:5]}\n     why: {result.explanation}"
+            # The right numbers under headings in the wrong language are still a wrong answer.
+            # Quoted Arabic values may appear in an English explanation, so compare the share of letters there.
+            arabic = ask.language(item["question"]) == "Arabic"
+            letters = [len(re.findall(p, result.explanation)) for p in ("[\u0600-\u06FF]", "[A-Za-z]")]
+            ok = ok and (letters[0] > letters[1]) == arabic and all((ask.language(c) == "Arabic") == arabic for c in result.columns)
+            detail = f"\n     columns: {result.columns}\n     sql: {result.sql}\n     got: {result.rows[:5]}\n     why: {result.explanation}"
         except Exception as e:
             ok, detail = False, f"\n     {type(e).__name__}: {e}"
         right += ok

@@ -121,3 +121,9 @@ def test_result_comparison():
     assert not ev.same([("completed", 1)], [("ورق", 1)], words)
     assert not ev.same([("a", 1), ("b", 2)], [("a", 2), ("b", 1)])            # values must stay on their own row
     assert not ev.same([("a", 1)], [("a", 1), ("b", 2)])                      # extra rows are wrong
+
+
+def test_prompt_names_the_language_of_the_question():
+    assert ask.language("كام order في 2026؟") == "Arabic"
+    assert ask.language("Sales by month") == "English"
+    assert "in English" in ask.PROMPT.format(today="", schema="", language="English")
